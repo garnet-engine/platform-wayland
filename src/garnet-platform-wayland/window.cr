@@ -1,11 +1,6 @@
 {% skip_file unless flag?(:linux) %}
 
-@[Link(ldflags: "#{__DIR__}/../../native/libwayland_bridge.a")]
-@[Link("wayland-client")]
-@[Link("wayland-cursor")]
-@[Link("wayland-egl")]
-@[Link("xkbcommon")]
-@[Link("EGL")]
+@[Link(ldflags: "#{__DIR__}/../../native/libwayland_bridge.a -lwayland-client -lwayland-cursor -lwayland-egl -lxkbcommon -lEGL")]
 lib LibGarnetWayland
   struct Event
     kind : Int32
