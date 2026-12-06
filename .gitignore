@@ -1,0 +1,7 @@
+/lib/
+/shard.lock
+/bin/
+/native/*.o
+/native/*.a
+/native/xdg-shell-client-protocol.h
+/native/xdg-shell-protocol.c

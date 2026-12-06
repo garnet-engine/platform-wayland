@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: crystal-lang/install-crystal@47f17b5ecff0cc09e96fa95f5220311329bf4bc8 # v1.10.0
+        with:
+          crystal: 1.19.1
+
+      - name: Install Wayland, xkbcommon, EGL, and headless Weston
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev weston
+
+      - name: Configure access to private garnet-engine shards
+        env:
+          GARNET_SHARDS_TOKEN: ${{ secrets.GARNET_SHARDS_TOKEN }}
+        run: |
+          if [ -n "${GARNET_SHARDS_TOKEN:-}" ]; then
+            git config --global url."https://x-access-token:${GARNET_SHARDS_TOKEN}@github.com/garnet-engine/".insteadOf "https://github.com/garnet-engine/"
+          fi
+
+      - name: Install shards
+        run: shards install
+
+      - name: Build native Wayland bridge
+        run: make -C native
+
+      - name: Run specs under headless Wayland compositor
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          export LIBGL_ALWAYS_SOFTWARE=1
+          weston --backend=headless --socket=garnet-test --idle-time=0 &
+          WESTON_PID=$!
+          trap "kill $WESTON_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 40); do
+            [ -S "$XDG_RUNTIME_DIR/garnet-test" ] && break
+            sleep 0.1
+          done
+          WAYLAND_DISPLAY=garnet-test crystal spec
+
+  ameba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Install Ameba
+        run: |
+          curl -fsSL https://github.com/crystal-ameba/ameba/releases/download/v1.7.0/ameba-1.7.0-linux-musl-x86_64.tar.gz \
+            | tar -xz -C /usr/local/bin ameba
+
+      - name: Run Ameba
+        run: ameba --no-color

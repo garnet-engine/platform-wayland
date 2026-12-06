@@ -1,0 +1,11 @@
+name: garnet-platform-wayland
+version: 0.1.0
+crystal: ">= 1.19.1"
+license: MIT
+description: Native Linux Wayland window host implementing garnet-platform (no X11)
+scripts:
+  postinstall: make -C native
+dependencies:
+  garnet-platform:
+    github: garnet-engine/platform
+    branch: main
