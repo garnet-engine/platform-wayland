@@ -33,6 +33,9 @@ lib LibGarnetWayland
   fun modifiers = gwl_window_modifiers(window : Void*) : Int32
   fun set_cursor = gwl_window_set_cursor(window : Void*, shape : Int32)
   fun set_fullscreen = gwl_window_set_fullscreen(window : Void*, enabled : Int32)
+  fun toggle_maximize = gwl_window_toggle_maximize(window : Void*)
+  fun minimize = gwl_window_minimize(window : Void*)
+  fun begin_drag = gwl_window_begin_drag(window : Void*)
   fun clipboard_get = gwl_window_clipboard_get(window : Void*) : UInt8*
   fun clipboard_set = gwl_window_clipboard_set(window : Void*, text : UInt8*)
   fun free = gwl_free(ptr : Void*)
@@ -151,6 +154,18 @@ module Garnet::Platform
     def mode=(mode : WindowMode) : WindowMode
       LibGarnetWayland.set_fullscreen(@handle, mode.windowed? ? 0 : 1) unless @closed
       mode
+    end
+
+    def toggle_maximize : Nil
+      LibGarnetWayland.toggle_maximize(@handle) unless @closed
+    end
+
+    def minimize : Nil
+      LibGarnetWayland.minimize(@handle) unless @closed
+    end
+
+    def begin_drag : Nil
+      LibGarnetWayland.begin_drag(@handle) unless @closed
     end
 
     def native_handles : NativeHandles
