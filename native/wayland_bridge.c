@@ -85,6 +85,7 @@ typedef struct gwl_window {
   int configured;
   int close_requested;
   int focused;
+  int maximized;
   int modifiers;
   float mouse_x, mouse_y;
   float dnd_x, dnd_y;
@@ -168,8 +169,16 @@ static const struct xdg_surface_listener xdg_surface_listener = { xdg_surface_co
 
 /* xdg_toplevel */
 static void toplevel_configure(void *data, struct xdg_toplevel *tl, int32_t width, int32_t height, struct wl_array *states) {
-  (void)tl; (void)states;
+  (void)tl;
   gwl_window *w = (gwl_window *)data;
+  int is_max = 0;
+  if (states) {
+    uint32_t *st;
+    wl_array_for_each(st, states) {
+      if (*st == XDG_TOPLEVEL_STATE_MAXIMIZED) is_max = 1;
+    }
+  }
+  w->maximized = is_max;
   if (width > 0 && height > 0 && (width != w->width || height != w->height)) {
     w->width = width;
     w->height = height;
@@ -689,6 +698,25 @@ void gwl_window_set_fullscreen(gwl_window *w, int enabled) {
   if (!w || !w->xdg_toplevel) return;
   if (enabled) xdg_toplevel_set_fullscreen(w->xdg_toplevel, NULL);
   else xdg_toplevel_unset_fullscreen(w->xdg_toplevel);
+}
+
+void gwl_window_toggle_maximize(gwl_window *w) {
+  if (!w || !w->xdg_toplevel) return;
+  if (w->maximized) xdg_toplevel_unset_maximized(w->xdg_toplevel);
+  else xdg_toplevel_set_maximized(w->xdg_toplevel);
+  wl_display_flush(w->display);
+}
+
+void gwl_window_minimize(gwl_window *w) {
+  if (!w || !w->xdg_toplevel) return;
+  xdg_toplevel_set_minimized(w->xdg_toplevel);
+  wl_display_flush(w->display);
+}
+
+void gwl_window_begin_drag(gwl_window *w) {
+  if (!w || !w->xdg_toplevel || !w->seat) return;
+  xdg_toplevel_move(w->xdg_toplevel, w->seat, w->last_serial);
+  wl_display_flush(w->display);
 }
 
 char *gwl_window_clipboard_get(gwl_window *w) {

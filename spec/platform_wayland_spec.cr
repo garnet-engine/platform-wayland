@@ -43,6 +43,9 @@ end
         handles.wl_surface.null?.should be_false
         handles.vulkan_extensions.should contain "VK_KHR_wayland_surface"
 
+        window.toggle_maximize
+        window.toggle_maximize
+        window.closed?.should be_false
         window.title = "Renamed Wayland"
         window.cursor = Garnet::Input::Cursor::Hand
         window.cursor = Garnet::Input::Cursor::Arrow
